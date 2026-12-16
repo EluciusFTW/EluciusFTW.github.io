@@ -42,7 +42,7 @@ let generate' (ctx: SiteContents) (_: string) =
                         [ Class "articles" ]
                         [
                             div
-                                [ Class "column is-8 is-offset-2" ]
+                                [ Class "column is-10 is-offset-1" ]
                                 [
                                     div
                                         [ Class "card article" ]

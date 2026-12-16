@@ -33,7 +33,7 @@ let generate' (ctx: SiteContents) (page: string) =
                 [
                     section
                         [ Class "articles" ]
-                        [ div [ Class "column is-8 is-offset-2" ] [ Layout.postLayout false post ] ]
+                        [ div [ Class "column is-10 is-offset-1" ] [ Layout.postLayout false post ] ]
                 ]
         ]
 
