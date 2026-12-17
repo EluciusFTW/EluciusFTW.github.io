@@ -51,30 +51,24 @@ There is no text, no layout and no `WriteLine`. Output is buffered and written i
 
 ### The renderer
 
-From the terminal, you construct a `Renderer`. You draw by passing it a callback, `renderer.Draw(fun context frameInfo -> ...)`, which renders the _whole_ screen. The renderer keeps two buffers: one with what is currently on screen, and one into which the callback draws the next frame. After the callback, it compares the two and writes only the changed cells to the terminal, then flushes and swaps the buffers. So you can treat every frame as drawn from scratch, while the terminal only receives the difference. The renderer also checks the terminal size on every draw and resizes its buffers if needed, and it can optionally be capped to a target frame rate (`SetTargetFps`), in which case calls that come too early are skipped.
+From the terminal, you construct a `Renderer`. You draw by passing it a callback, `renderer.Draw((context, frameInfo) => ...)`, which renders the _whole_ screen. The renderer keeps two buffers: one with what is currently on screen, and one into which the callback draws the next frame. After the callback, it compares the two and writes only the changed cells to the terminal, then flushes and swaps the buffers. So you can treat every frame as drawn from scratch, while the terminal only receives the difference. The renderer also checks the terminal size on every draw and resizes its buffers if needed, and it can optionally be capped to a target frame rate (`SetTargetFps`), in which case calls that come too early are skipped.
 
 The callback receives a `RenderContext`, which is the actual canvas: a grid of cells you can write strings, symbols and colors into.
-Here is a complete program, using _Spectre.Tui_ directly from F#, that draws a horizontal line across the whole terminal, followed by a greeting and exiting instructions. Note that `Style` and `Color` come from `Spectre.Console` (more precisely, the `Spectre.Console.Ansi` package that _Spectre.Tui_ depends on), hence the extra `open`:
+Here is a callback that draws a horizontal line across the whole terminal, followed by a greeting and exiting instructions. Note that `Style` and `Color` come from `Spectre.Console` (more precisely, the `Spectre.Console.Ansi` package that _Spectre.Tui_ depends on):
 
-```fsharp
-open System
-open Spectre.Console
-open Spectre.Tui
+```csharp
+renderer.Draw((context, frameInfo) =>
+{
+    // A horizontal line across the whole width
+    for (var x = 0; x < context.Viewport.Width; x++)
+    {
+        context.SetSymbol(x, 0, '─');
+    }
 
-[<EntryPoint>]
-let main _ =
-  use terminal = Terminal.Create()
-  let renderer = Renderer terminal
-
-  renderer.Draw(fun ctx _ ->
-    for x in 0 .. ctx.Viewport.Width - 1 do
-      ctx.SetSymbol(x, 0, '─')
-
-    ctx.SetString(2, 2, "Hello, Spectre.Tui!", Style(Color.Yellow, Color.Blue)) |> ignore
-    ctx.SetString(2, 4, "Press any key to exit") |> ignore)
-
-  Console.ReadKey true |> ignore
-  0
+    // Text at a position, with and without a style
+    context.SetString(2, 2, "Hello, Spectre.Tui!", new Style(Color.Yellow, Color.Blue));
+    context.SetString(2, 4, "Press any key to exit");
+});
 ```
 
 ### Widgets
@@ -118,7 +112,7 @@ SpectreTuff doesn't use it. We will introduce our own application model in [Spec
 
 ## SpectreTuff - _Spectre.Tui_ for F#
 
-Let's now switch gears and finally get to SpectreTuff.
+Let's now switch gears, nay languages, and finally get to F# and SpectreTuff.
 
 The repository contains two separate packages: the base library, which wraps _Spectre.Tui_ for F#, and SpectreTuff.Elmish, our application model.
 
@@ -131,7 +125,7 @@ Of the three concepts above, SpectreTuff mostly concerns itself with the widgets
 ```fsharp
 open Spectre.Tui
 
-// Inside a function, as above
+// Inside a function
 use terminal = Terminal.Create()
 let renderer = Renderer terminal
 ```
