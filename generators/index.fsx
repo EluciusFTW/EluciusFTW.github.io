@@ -18,7 +18,7 @@ let generate' (ctx: SiteContents) (_: string) =
         |> Seq.sortByDescending Layout.published
         |> Seq.toList
         |> List.chunkBySize postPageSize
-        |> List.map (List.map (Layout.postLayout true))
+        |> List.map (List.map Layout.postCard)
         |> function
             | [] -> [ [] ] // no published posts yet: still render an (empty) front page
             | chunks -> chunks
@@ -42,7 +42,7 @@ let generate' (ctx: SiteContents) (_: string) =
 
         Layout.layout
             ctx
-            "Home"
+            "Posts"
             [
                 section
                     [ Class "hero is-info is-medium is-bold" ]

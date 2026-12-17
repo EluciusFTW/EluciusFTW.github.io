@@ -1,25 +1,79 @@
+/* Dark theme on top of Bulma 0.8 (light by default): the palette lives in these variables. */
+:root {
+  --bg: #16171f;
+  --surface: #1e1f2b;
+  --surface-raised: #262838;
+  --border: #2e3144;
+  --text: #c9cdd9;
+  --text-muted: #8a90a6;
+  --heading: #eceef4;
+  --link: #6cb6e4;
+  --link-hover: #9fd0ef;
+  --accent: #378bba;
+  --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+
 html,body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
     font-size: 14px;
-    background: #F0F2F4;
+    background: var(--bg);
+    color: var(--text);
   }
-  .navbar.is-white {
-    background: #F0F2F4;
+  a {
+    color: var(--link);
+  }
+  a:hover {
+    color: var(--link-hover);
+  }
+  strong, .title, .content h1, .content h2, .content h3, .content h4, .content h5, .content h6 {
+    color: var(--heading);
+  }
+
+  /* Navigation */
+  .navbar, .navbar-menu {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .navbar-menu {
+    border-bottom: none;
+  }
+  .navbar-item, .navbar-burger {
+    color: var(--text);
+  }
+  a.navbar-item:hover, a.navbar-item.is-active, .navbar-burger:hover {
+    background: var(--surface);
+    color: var(--heading);
   }
   .navbar-brand .brand-text {
     font-size: 1.11rem;
     font-weight: bold;
+    color: var(--heading);
   }
-  .hero-body
-  {background: linear-gradient(135deg, #1e1e2e 0%, #2a3a5a 60%, #378bba 100%);
-  height: 500px;
+
+  /* Banner: a slim strip instead of Bulma's medium hero */
+  .hero.is-info.is-bold {
+    background: none;
+  }
+  .hero.is-medium .hero-body {
+    background: linear-gradient(135deg, #1e1e2e 0%, #2a3a5a 60%, var(--accent) 100%);
+    padding: 2.25rem 1.5rem;
   }
   .hero-body .title {
-    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    color: #ffffff;
   }
+
+  /* Article cards */
   .articles {
-    margin: 5rem 0;
-    margin-top: -200px;
+    margin: 2.5rem 0 4rem;
+  }
+  .card {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
   .articles .content p {
       line-height: 1.9;
@@ -32,7 +86,7 @@ html,body {
       width: 60px;
       height: 60px;
       margin-left: -30px;
-      border: 3px solid #ccc;
+      border: 3px solid var(--border);
       border-radius: 50%;
   }
   .media-center {
@@ -40,10 +94,10 @@ html,body {
     margin-bottom: 1rem;
   }
   .media-content {
-    margin-top: 3rem;
+    margin-top: 2rem;
   }
   .article, .promo-block {
-    margin-top: 6rem;
+    margin-top: 2.5rem;
   }
   div.column.is-10:first-child {
     padding-top: 0;
@@ -54,8 +108,14 @@ html,body {
     font-weight: lighter;
     line-height: 2;
   }
+  .article-title a {
+    color: var(--heading);
+  }
+  .article-title a:hover {
+    color: var(--link-hover);
+  }
   .article-subtitle {
-    color: #909AA0;
+    color: var(--text-muted);
     margin-bottom: 3rem;
   }
   .article-body {
@@ -75,13 +135,140 @@ html,body {
     margin-left: 1rem;
     vertical-align: middle;
   }
+
+  /* Post content */
+  .content img {
+    border-radius: 6px;
+  }
+  /* Images side by side: wrap them in `::: image-row` ... `:::` */
+  .content .image-row p {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .content .image-row img {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  @media screen and (max-width: 768px) {
+    .content .image-row p {
+      flex-direction: column;
+    }
+  }
+  .content blockquote {
+    background: var(--surface-raised);
+    border-left-color: var(--accent);
+    color: var(--text);
+  }
+  .content hr, hr {
+    background: var(--border);
+  }
+  .content table th, .content table td {
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .content table th {
+    color: var(--heading);
+  }
+  code {
+    background: var(--surface-raised);
+    color: #e6b673;
+    font-family: var(--mono);
+    font-size: 0.9em;
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+  }
   .content pre {
     padding: 0;
     border-radius: 6px;
     margin: 1.5rem 0;
+    background: #282c34;
+    border: 1px solid var(--border);
   }
   .content pre code.hljs {
     padding: 1.25em 1.5em;
     font-size: 0.95em;
     line-height: 1.5;
+    color: #abb2bf;
+  }
+
+  /* Social links in the top-right corner */
+  .social-link {
+    font-size: 1.4rem;
+  }
+  .social-link .bluesky-icon {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  /* Compact post cards on the Posts page */
+  .post-card {
+    display: block;
+    margin-bottom: 1rem;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .post-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .post-card-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding: 1.25rem 1.75rem;
+  }
+  .post-card-title {
+    color: var(--heading);
+    font-size: 1.35rem;
+    font-weight: 500;
+  }
+  .post-card:hover .post-card-title {
+    color: var(--link-hover);
+  }
+  .post-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+  }
+  .status-tag {
+    padding: 0.15em 0.7em;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.8rem;
+  }
+  .status-tag.is-draft {
+    color: #e6b673;
+  }
+  .status-tag.is-published {
+    color: #7fc8a0;
+  }
+
+  /* Callouts in posts: wrap a paragraph in `::: callout` ... `:::` */
+  .content .callout {
+    margin: 1.5rem 0;
+    padding: 1rem 1.5rem;
+    background: rgba(55, 139, 186, 0.12);
+    border: 1px solid rgba(55, 139, 186, 0.35);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+  }
+  .content .callout::before {
+    content: "Note";
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--link);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .articles .content .callout p {
+    margin: 0;
+    color: var(--heading);
   }

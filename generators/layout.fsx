@@ -48,6 +48,26 @@ let layout (ctx: SiteContents) active bodyCnt =
             a [ Class cls; Href p.link ] [ !!p.title ])
         |> Seq.toList
 
+    let socialLink label href icon =
+        a
+            [
+                Class "navbar-item social-link"
+                Href href
+                Rel "me"
+                HtmlProperties.Custom("aria-label", label)
+                HtmlProperties.Custom("title", label)
+            ]
+            [ icon ]
+
+    let socialLinks =
+        [
+            socialLink "GitHub" "https://github.com/EluciusFTW" (i [ Class "fa fa-github" ] [])
+            socialLink
+                "Bluesky"
+                "https://bsky.app/profile/eluciusftw.bsky.social"
+                !!"""<svg class="bluesky-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .733-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.616 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg>"""
+        ]
+
     html
         []
         [
@@ -97,7 +117,7 @@ let layout (ctx: SiteContents) active bodyCnt =
                                     div
                                         [ Class "navbar-brand" ]
                                         [
-                                            a [ Class "navbar-item brand-text"; Href "/" ] [ !!ttl ]
+                                            a [ Class "navbar-item brand-text"; Href "/about.html" ] [ !!ttl ]
                                             span
                                                 [
                                                     Class "navbar-burger burger"
@@ -105,7 +125,12 @@ let layout (ctx: SiteContents) active bodyCnt =
                                                 ]
                                                 [ span [] []; span [] []; span [] [] ]
                                         ]
-                                    div [ Id "navbarMenu"; Class "navbar-menu" ] menuEntries
+                                    div
+                                        [ Id "navbarMenu"; Class "navbar-menu" ]
+                                        [
+                                            div [ Class "navbar-start" ] menuEntries
+                                            div [ Class "navbar-end" ] socialLinks
+                                        ]
                                 ]
                         ]
                     yield! bodyCnt
@@ -127,7 +152,7 @@ let published (post: Postloader.Post) =
     |> Option.defaultValue System.DateTime.Now
     |> fun n -> n.ToString("yyyy-MM-dd")
 
-let postLayout (useSummary: bool) (post: Postloader.Post) =
+let postLayout (post: Postloader.Post) =
     div
         [ Class "card article" ]
         [
@@ -152,11 +177,24 @@ let postLayout (useSummary: bool) (post: Postloader.Post) =
                                     !!(sprintf "on %s" (published post))
                                 ]
                         ]
-                    div
-                        [ Class "content article-body" ]
-                        [
-                            !!(if useSummary then post.summary else post.content)
+                    div [ Class "content article-body" ] [ !!post.content ]
+                ]
+        ]
 
-                        ]
+/// A compact entry for the post list: title, date and status, the whole card being the link.
+let postCard (post: Postloader.Post) =
+    let status =
+        match post.draft with
+        | true -> span [ Class "status-tag is-draft" ] [ !!"Draft" ]
+        | false -> span [ Class "status-tag is-published" ] [ !!"Published" ]
+
+    a
+        [ Class "card post-card"; Href post.link ]
+        [
+            div
+                [ Class "card-content post-card-content" ]
+                [
+                    p [ Class "post-card-title" ] [ !!post.title ]
+                    div [ Class "post-card-meta" ] [ span [ Class "post-card-date" ] [ !!(published post) ]; status ]
                 ]
         ]
