@@ -7,10 +7,8 @@ let generate' (ctx: SiteContents) (_: string) =
     let posts = ctx.TryGetValues<Postloader.Post>() |> Option.defaultValue Seq.empty
     let siteInfo = ctx.TryGetValue<Globalloader.SiteInfo>()
 
-    let desc, postPageSize =
-        siteInfo
-        |> Option.map (fun si -> si.description, si.postPageSize)
-        |> Option.defaultValue ("", 10)
+    let postPageSize =
+        siteInfo |> Option.map (fun si -> si.postPageSize) |> Option.defaultValue 10
 
 
     let psts =
@@ -44,15 +42,7 @@ let generate' (ctx: SiteContents) (_: string) =
             ctx
             "Posts"
             [
-                section
-                    [ Class "hero is-info is-medium is-bold" ]
-                    [
-                        div
-                            [ Class "hero-body" ]
-                            [
-                                div [ Class "container has-text-centered" ] [ h1 [ Class "title" ] [ !!desc ] ]
-                            ]
-                    ]
+                Layout.banner ctx
                 div
                     [ Class "container" ]
                     [

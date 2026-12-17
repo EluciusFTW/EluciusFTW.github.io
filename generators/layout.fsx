@@ -147,6 +147,28 @@ let render (ctx: SiteContents) cnt =
     |> HtmlElement.ToString
     |> fun n -> if disableLiveRefresh then n else injectWebsocketCode n
 
+/// The banner shown at the top of every page.
+let banner (ctx: SiteContents) =
+    let description, subtitle =
+        ctx.TryGetValue<Globalloader.SiteInfo>()
+        |> Option.map (fun si -> si.description, si.subtitle)
+        |> Option.defaultValue ("", "")
+
+    section
+        [ Class "hero is-info is-medium is-bold" ]
+        [
+            div
+                [ Class "hero-body" ]
+                [
+                    div
+                        [ Class "container has-text-centered" ]
+                        [
+                            h1 [ Class "title" ] [ !!description ]
+                            p [ Class "banner-subtitle" ] [ !!subtitle ]
+                        ]
+                ]
+        ]
+
 let published (post: Postloader.Post) =
     post.published
     |> Option.defaultValue System.DateTime.Now

@@ -27,25 +27,11 @@ let about =
     """
 
 let generate' (ctx: SiteContents) (_: string) =
-    let siteInfo = ctx.TryGetValue<Globalloader.SiteInfo>()
-
-    let desc =
-        siteInfo |> Option.map (fun si -> si.description) |> Option.defaultValue ""
-
-
     Layout.layout
         ctx
         "About"
         [
-            section
-                [ Class "hero is-info is-medium is-bold" ]
-                [
-                    div
-                        [ Class "hero-body" ]
-                        [
-                            div [ Class "container has-text-centered" ] [ h1 [ Class "title" ] [ !!desc ] ]
-                        ]
-                ]
+            Layout.banner ctx
             div
                 [ Class "container" ]
                 [

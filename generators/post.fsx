@@ -10,24 +10,11 @@ let generate' (ctx: SiteContents) (page: string) =
         |> Option.defaultValue Seq.empty
         |> Seq.find (fun n -> n.file = page)
 
-    let siteInfo = ctx.TryGetValue<Globalloader.SiteInfo>()
-
-    let desc =
-        siteInfo |> Option.map (fun si -> si.description) |> Option.defaultValue ""
-
     Layout.layout
         ctx
         post.title
         [
-            section
-                [ Class "hero is-info is-medium is-bold" ]
-                [
-                    div
-                        [ Class "hero-body" ]
-                        [
-                            div [ Class "container has-text-centered" ] [ h1 [ Class "title" ] [ !!desc ] ]
-                        ]
-                ]
+            Layout.banner ctx
             div
                 [ Class "container" ]
                 [

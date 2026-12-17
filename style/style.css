@@ -64,6 +64,15 @@ html,body {
     color: #ffffff;
   }
 
+  .hero-body .title:not(:last-child) {
+    margin-bottom: 0.5rem;
+  }
+  .hero-body .banner-subtitle {
+    font-size: 1rem;
+    color: #ffffff;
+    opacity: 0.85;
+  }
+
   /* Article cards */
   .articles {
     margin: 2.5rem 0 4rem;
