@@ -4,7 +4,6 @@ title: Terminal UIs in F# with SpectreTuff and Elmish
 author: EluciusFTW
 published: 2026-12-18
 tags: fsharp, advent, tui, elmish
-draft: true
 ---
 
 _This post is part of the [F# Advent Calendar 2026](https://sergeytihon.com/fsadvent/)._
