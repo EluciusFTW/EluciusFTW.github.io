@@ -12,14 +12,17 @@ _This post is part of the [F# Advent Calendar 2026](https://sergeytihon.com/fsad
 **Contents**
 
 - [Intro](#intro)
-  - [Disclaimer on AI usage](#disclaimer-on-ai-usage)
-- [Building TUIs in .NET](#building-tuis-in.net)
-- [SpectreTuff](#spectretuff)
-  - [Spectre.Tui](#spectre.tui)
-  - [SpectreTuff - Spectre.Tui for F#](#spectretuff-spectre.tui-for-f)
+- [Spectre.Tui](#spectre.tui)
+  - [The terminal](#the-terminal)
+  - [The renderer](#the-renderer)
+  - [Widgets](#widgets)
+- [SpectreTuff - Spectre.Tui for F#](#spectretuff-spectre.tui-for-f)
+  - [SpectreTuff](#spectretuff)
   - [SpectreTuff.Elmish](#spectretuff.elmish)
   - [SpectreTuff.Elmish starter template](#spectretuff.elmish-starter-template)
 - [Showcases](#showcases)
+  - [Tuff-Edit](#tuff-edit)
+  - [Tuigames](#tuigames)
 - [Wrapping up](#wrapping-up)
 
 ## Intro
@@ -32,34 +35,22 @@ When [Spectre.Tui](https://github.com/spectreconsole/spectre.tui) was announced 
 
 When describing the wrappers, I often use the word _opinionated_. My goal is not to simply wrap the C# invocations into F# function calls (nothing wrong with that!), but rather, I view it as an exercise in API design. I want to create the most usable, readable and expressive API that I can think of. Obviously, that means many tough decisions, compromises and sacrifices have to be made. Not every feature or configuration option of the underlying library is exposed. But I think that is OK, since for those cases, the underlying library can always be directly invoked by the consumer as well. That's the beauty of F#/C# interop!
 
-Note that _Spectre.Tui_ (and hence SpectreTuff) is still in early stages. The API might change a lot.
+::: callout
+_Spectre.Tui_ (and hence SpectreTuff) is still in early stages. The API might change a lot.
+:::
 
-### Disclaimer on AI usage
+## _Spectre.Tui_
 
-At this stage I want to state that AI has helped in writing this post as well as the library. By helped, though, I mean it was used as a sparring partner. I am responsible for every word written, and for every line of code committed to SpectreCoff and SpectreTuff. The exceptions are the two example games below, tuisweeper (a Minesweeper clone) and tui48 (a 2048 clone), written with SpectreTuff/Elmish: both were written entirely by AI. I'm not interested in them per se; they are just fun demonstrations of what SpectreTuff can do.
-
-## Building TUIs in .NET
-
-<!-- Short landscape, not a comparison: what is possible in .NET today and where Spectre.Tui fits. A paragraph or two at most. Which libraries to name is still open. -->
-
-## SpectreTuff
-
-In the following sections we describe the library. We begin by having a brief look at the underlying library _Spectre.Tui_.
-
-### _Spectre.Tui_
-
-We will keep our description very brief and refer you to the [source](https://github.com/spectreconsole/spectre.tui) for more details.
+Before we get to SpectreTuff, let's have a brief look at the underlying library. We will keep our description very brief and refer you to the [source](https://github.com/spectreconsole/spectre.tui) for more details.
 
 _Spectre.Tui_ has three main components: the _terminal_, the _renderer_ and the _widgets_.
 
-![Widgets draw the next frame into the renderer's buffer. The renderer diffs it against what is on screen, and writes only the changed cells to the terminal.](/images/spectre-tui-rendering.svg)
-
-#### The terminal
+### The terminal
 
 The main abstraction is the `ITerminal` interface. Among other things, it can clear the screen, report its size, move to a position, write a single `Cell` (a symbol plus a style), and flush.
 There is no text, no layout and no `WriteLine`. Output is buffered and written in one go on `Flush`, so a frame never shows up half-drawn. You create an instance suitable for your current operating system and actual terminal by calling the static method `Terminal.Create()`.
 
-#### The renderer
+### The renderer
 
 From the terminal, you construct a `Renderer`. You draw by passing it a callback, `renderer.Draw(fun context frameInfo -> ...)`, which renders the _whole_ screen. The renderer keeps two buffers: one with what is currently on screen, and one into which the callback draws the next frame. After the callback, it compares the two and writes only the changed cells to the terminal, then flushes and swaps the buffers. So you can treat every frame as drawn from scratch, while the terminal only receives the difference. The renderer also checks the terminal size on every draw and resizes its buffers if needed, and it can optionally be capped to a target frame rate (`SetTargetFps`), in which case calls that come too early are skipped.
 
@@ -84,7 +75,7 @@ renderer.Draw(fun ctx _ ->
 Console.ReadKey true |> ignore
 ```
 
-#### Widgets
+### Widgets
 
 A widget is an abstraction that packages drawing code into a reusable piece:
 
@@ -116,38 +107,114 @@ public sealed class BoxWidget(Style? style = null) : IWidget
 }
 ```
 
-_Spectre.Tui_ ships with plenty of widgets: paragraphs, boxes, lists, tables, text boxes, progress bars, sparklines, spinners, scroll views, popups, a help bar, and a `Layout` to split areas into rows and columns.
+_Spectre.Tui_ ships with plenty of widgets: paragraphs, boxes, lists, tables, text boxes, progress bars, sparklines, spinners, scroll views, popups and a help bar.
+
+Placing widgets inside rectangls was already covered earlier. But Spectre.Tui also provides a way to organize the whole screen, using `Layout`. It's not a widget per se, never draws anything to the screen, rather it is a tree of named areas, split into rows or columns with fixed sizes or ratios. Using those names as reference, you can place widgets into these predefined slots on the screen. We'll see examples of that below when we describe our api around layouts.
 
 There is also a separate `Spectre.Tui.App` package with its own application model (input loop, screens, focus, background jobs).
 SpectreTuff doesn't use it. We will introduce our own application model in [SpectreTuff.Elmish](<>).
 
-### SpectreTuff - _Spectre.Tui_ for F#
+## SpectreTuff - _Spectre.Tui_ for F#
 
 Let's now switch gears, nay languages, and finally get to F# and _SpectreTuff_.
+
+The repository constains two separate packages: the base library, which wraps _Spectre.Tui_ for F#, then SpectreTuff.Elmish, our application model.
+
+Additionally, we provide a starter template for a new app using the Elmish model in a separate repository, which we describe briefly at the end of this section.
+
+### SpectreTuff
 
 We covered these three concepts because SpectreTuff mostly gives you a new API for creating and composing _Spectre.Tui_'s widgets. The renderer and terminal need no translation, as they are each created in one line:
 
 ```fsharp
-// sample create renderer, terminal.
+open Spectre.Tui
+
+use terminal = Terminal.Create()
+let renderer = Renderer terminal
 ```
 
-However, _Spectre.Tui_'s widgets are classes with mutable properties. SpectreTuff turns them into functions with a pipeable builder pattern. Each underlying widget has its own module. The main constructor functions are all available from `SpectreTuff.Widgets`, however, utility functions for each widget type live in a module of the same name that requires qualified access. This allows us to use similar naming of functions in all modules.
+However, _Spectre.Tui_'s widgets are classes with mutable properties. Handling those from F# directly feels unnatural, so instead, in SpectreTuff we provide plain function with pipeable builder patterns around the properties.
+
+Each Spectre.tui widget has its own module in SpectreTuff. The main constructor functions are all available from `SpectreTuff.Widgets`, however, the builder and utility functions for each widget type live in a module of the same name that requires qualified access. This allows us to use similar and familiar naming of functions across all modules. As an example, this is how we get a box with a paragraph inside of it using SpectreTuff:
 
 ```fsharp
+// The `paragraph` function createas a ParagraphWidget
 let greeting = paragraph "Hello, SpectreTuff!"
 
-// box: Look -> BoxWidget builds a BoxWidget
-box (fromColor Color.Green)
-|> Box.withTitle "SpectreTuff"
-|> Box.withInnerWidget greeting
+// The `box` function creates a BoxWidget
+let greetingsBox =
+  box (fromColor Color.Green)
+  |> Box.withTitle "SpectreTuff"
+  |> Box.withInnerWidget greeting
 ```
 
 Around the widgets, SpectreTuff adds a few modules of its own:
 
-- `Look`: a record of color, background and decorations that replaces Spectre's `Style`.
-- `Layout`: functions like `splitHorizontally` and `splitVertically` to divide the screen into named areas.
-- `View`: rectangle utility functions like `center` and `padWith`.
+- `Look`: an immutable record of color, background and decorations that replaces Spectre's `Style`. You build it up with functions like `fromColor`, `withBackgroundColor` and `withDecorations`, and `toStyle` converts it for _Spectre.Tui_.
+- `Layout`: functions like `splitHorizontally` and `splitVertically` to divide the screen into named areas, which you then look up by name with `getPort`. Both are shorthands for `split`, which takes the direction as a union type (`Horizontal` or `Vertical`).
+- `View`: rectangle utility functions like `center` and `padWith`. Beyond these thin wrappers, `getInner` gives you the area inside a box's border, and `intersectAll` and `boundingBoxOf` combine whole lists of rectangles.
 - `Keymap`: a single list of key bindings that drives both input handling and the help bar, so a key and its description can't drift apart. We'll meet it again below.
+  - Keys are a union type: `CharKey`, `SpecialKey` or `CtrlKey`.
+  - Each binding computes its description and message from the current model, so it can change its label or disable itself depending on state.
+  - `KeyBinding.handleKey` turns a `ConsoleKeyInfo` into your message, without needing the `Spectre.Tui.App` input loop, and `KeyBinding.toKeyMap` feeds the same list into the help widget.
+  - `KeyBinding.orKey` adds an alternative key to a binding, and the help bar shows both as one entry, like `[Enter/Esc]`. For dialogs that spell out their choices, `KeyBinding.helpEntries` lists the enabled keys with their descriptions.
+- Additional widgets:
+  - `focusableBox` is a box whose border color shows its focus state (`Unfocused`, `Focused` or `Capturing`) and whose title is numbered, like `[1] Log`.
+  - `ListItem` and `TabItem` turn a plain string into an item for lists and tabs. With _Spectre.Tui_ alone, you implement `IListWidgetItem` or `ITabWidgetItem` yourself.
+
+The `Layout` module deserves a closer look. In this post, we will do so by example:
+
+```fsharp
+open System
+open Spectre.Console
+open Spectre.Tui
+open SpectreTuff.Look
+open SpectreTuff.Layout
+open SpectreTuff.Widgets
+
+let screenLayout =
+  layout "root"
+  |> splitHorizontally [|
+    layout "header" |> withFixedSize (Some 3)
+    layout "body"
+    |> splitVertically [| layout "sidebar" |> withRatio 1; layout "main" |> withRatio 3 |]
+  |]
+
+let panel title (text: string) =
+  box (fromColor Color.Green)
+  |> Box.withTitle title
+  |> Box.withInnerWidget (paragraph text)
+
+use terminal = Terminal.Create()
+let renderer = Renderer terminal
+
+renderer.Draw(fun ctx _ ->
+  let area = getPort ctx.Viewport screenLayout
+  ctx.Render(panel "Header" "Press any key to exit", area "header")
+  ctx.Render(panel "Sidebar" "Files", area "sidebar")
+  ctx.Render(panel "Main" "Content", area "main"))
+
+Console.ReadKey true |> ignore
+```
+
+In a terminal of 60 by 12 characters, this draws:
+
+```text
+╭Header────────────────────────────────────────────────────╮
+│Press any key to exit                                     │
+╰──────────────────────────────────────────────────────────╯
+╭Sidebar──────╮╭Main───────────────────────────────────────╮
+│Files        ││Content                                    │
+│             ││                                           │
+│             ││                                           │
+│             ││                                           │
+│             ││                                           │
+│             ││                                           │
+│             ││                                           │
+╰─────────────╯╰───────────────────────────────────────────╯
+```
+
+Since the areas are computed from the viewport on every draw, an app that keeps redrawing handles a resized terminal for free: the header keeps its three rows, and the sidebar and main area share whatever width there is.
 
 <!-- TODO: anything else you want to highlight as an "opinion" here? E.g. why Look instead of Style, FocusState for boxes. -->
 
@@ -194,11 +261,10 @@ In this example we actually went a step further than drawing some widgets on the
 We pass a piece of state (`count`) into a function that produces a view (`screen`), and add a loop that waits for a key, updates the state and draws again - in other words, we hand-rolled the model-update-view pattern.
 
 This naturally leads us to the next section, where we will provide a proper Elmish application loop.
-// ONLY UP TO HERE
 
 ### SpectreTuff.Elmish
 
-[Elmish](https://github.com/elmish/elmish) is the F# implementation of the Elm architecture, which you may know from [Fable](https://fable.io/) or [Avalonia.FuncUI](https://github.com/fsprojects/Avalonia.FuncUI). A quick refresher on its building blocks:
+[Elmish](https://github.com/elmish/elmish) is the F# implementation of the Elm architecture. A quick refresher on its building blocks:
 
 - **Model**: the complete, immutable state of the application.
 - **Msg**: a discriminated union of everything that can happen.
@@ -209,7 +275,10 @@ This naturally leads us to the next section, where we will provide a proper Elmi
 
 The Elmish runtime ties these together in a loop: a message comes in, `update` computes the new model, `view` renders it, and so on.
 
-The second package, [`EluciusFTW.SpectreTuff.Elmish`](https://www.nuget.org/packages/EluciusFTW.SpectreTuff.Elmish), plugs Spectre.Tui into that loop as the UI. A view simply returns an `IWidget`. Here is the key counter again, reusing `screen` from above:
+This architecture fits TUIs very well. The renderer requires the whole frame on every draw. Spectre.Tui's double buffer already does the diffing similarly to what a browser does with a virtual DOM, so `view` can rebuild everything from the model on each update and not worry about what changed. Every input, whether a key press, a tick or the result of background work, becomes a message that goes through one pure `update` function.
+
+The second package, [`EluciusFTW.SpectreTuff.Elmish`](https://www.nuget.org/packages/EluciusFTW.SpectreTuff.Elmish), plugs Spectre.Tui into that loop as the UI.
+The view function now needs to return an `IWidget`. Here is the key counter again, reusing `screen` from above:
 
 ```fsharp
 open System
@@ -241,23 +310,7 @@ The hand-written loop is gone. `Tui.run` does the plumbing:
 - It serialises drawing, since subscriptions dispatch from thread-pool threads and the terminal is not thread-safe.
 - It blocks until `update` returns `TuiCmd.exit`, then restores the terminal.
 
-Key presses come in through `Subscriptions.keys`, and `Subscriptions.tick` gives you a timer for anything that moves on its own, like a clock or a game loop.
-
-<!-- TODO: screenshot / GIF, or skip since it looks the same as above -->
-
-#### Why Elmish and TUIs belong together
-
-That was little code, but the fit goes deeper than saving a loop.
-
-**The view is a function of the state, and the renderer wants the whole frame.** In the browser, re-rendering everything on every change is only affordable because of React's virtual DOM. Here, we get that for free: Spectre.Tui's double buffer _is_ the diff. `view` builds a fresh widget tree, the widgets fill the buffer, and only the changed cells reach the terminal. There is no extra layer, and nothing in our code has to remember what is currently on the screen.
-
-**A terminal app is driven by events.** Key presses, ticks, results of background work: they all become messages and go through one `update`. There are no callbacks hidden in widgets, and no question of who handles which key: the update function decides, and you can read it top to bottom.
-
-**Full-screen apps are full of state that cuts across the UI.** Which panel has focus, whether we're in insert or normal mode, whether a popup is open, which keys currently do something. In Elmish, all of that lives in one model, and every change to it is an explicit transition. Even the help bar is just derived from the model, so it is always in sync.
-
-**It is testable.** `update` is a pure function from message and model to model, so the behaviour of the whole app can be tested without a terminal in sight.
-
-And finally, coming back to the beginning: Elmish is an opinionated architecture itself. There is one way to hold state, and one way to change it. Put an opinionated wrapper underneath it, and you end up with very few decisions left to make, and those are about your app.
+Key presses come in through the built-in `Subscriptions.keys`, and `Subscriptions.tick` gives you a timer for anything that moves on its own, like a clock or a game loop.
 
 #### Modularity: composing apps from parts
 
@@ -373,14 +426,52 @@ A few things to note:
 
 <!-- TODO: screenshot / GIF of the two counters -->
 
-Our counter's `update` doesn't return commands. Components that do return them have them wrapped with `Cmd.map` in the parent, and subscriptions are forwarded with `Sub.map` in the same way. This is how far the pattern scales: in the showcases below, entire games are components of exactly this shape, published as NuGet packages and embeddable in any SpectreTuff.Elmish app.
-
 ### SpectreTuff.Elmish starter template
+
+Getting started with a SpectreTuff.Elmish could not be easier - just clone the [starter template](https://github.com/EluciusFTW/SpectreTuff.Elmish.Starter) directly in GitHub.
 
 ## Showcases
 
-<!-- Larger app(s) proving the point: tuigames (games as embeddable widgets/NuGet packages), maybe tuiedit, tuigether. -->
+In this section we want to demonstrate that SpectreTuff can be used to build more complex apps than the toy counter examples above.
+
+::: callout
+At this stage I want to mention that AI has _helped_ in writing this post as well as in creating SpectreTuff.
+By helped, though, I mean that it was my sparring partner. I am responsible for every word written, and for every line of code committed to SpectreCoff and SpectreTuff.
+
+The showcases below, however, written with SpectreTuff.Elmish are _entirely AI generated_.
+I'm not interested in them per se. They are not serious projects. They are just fun demonstrations of what SpectreTuff can do.
+:::
+
+### Tuff-Edit
+
+Tuff-Edit is a small sample app that lives right in the [SpectreTuff repository](https://github.com/EluciusFTW/SpectreTuff/tree/main/src/tuff-edit). It is a text editor with a file tree on the side, some vim bindings (of course there is a normal and an insert mode, and of course `:wq` works!) and a popup listing all the keys. At about 1,100 lines of F# it is small enough to read in one sitting, but big enough to show how an app is composed from parts: every widget has its own view, and the key bindings of each mode drive both the input handling and the keymap popup, so the help can never be out of date.
+
+![tuff-edit with a file tree on the left and Program.fs open in the editor pane on the right, with line numbers, the cursor on line 16 and a status bar at the bottom.](/images/tui-apps-with-spectretuff-and-elmish/tuff-edit.png)
+
+![tuff-edit's key overview, a popup listing the key bindings grouped by editor, file tree, insert mode, commands and keys that work anywhere.](/images/tui-apps-with-spectretuff-and-elmish/tuff-edit-keymap.png)
+
+### Tuigames
+
+[Tuigames](https://github.com/EluciusFTW/tuigames) is a collection of small single-player terminal games behind one menu: tuisweeper (Minesweeper), tui48 (2048).
+
+The interesting part is not the games themselves, but how they are put together. Each game is an Elmish component with the usual `Model`, `Msg`, `init`, `update` and `view` (plus `subscriptions` and a `keyMap`), and tuisweeper and tui48 are each published as their own NuGet package: [EluciusFTW.Tuisweeper](https://www.nuget.org/packages/EluciusFTW.Tuisweeper) and [EluciusFTW.Tui48](https://www.nuget.org/packages/EluciusFTW.Tui48).
+
+The tuigames app itself is just a thin host: a menu that shows whichever game you pick in full-screen. And since the games are packages, any other SpectreTuff.Elmish app can embed them the same way, for example as a pop-up game. That's the composability of the Elmish model at work: a whole app becomes just another widget!
+
+::: image-row
+![tuisweeper on the Intermediate board after a lost game, with the mines revealed and the key hints in the footer.](/images/tui-apps-with-spectretuff-and-elmish/tuisweeper.png)
+![tui48 on a 4x4 board with no moves left, showing the score, the best score and colored tiles.](/images/tui-apps-with-spectretuff-and-elmish/tui48.png)
+:::
 
 ## Wrapping up
 
-<!-- Recap, what's next, thanks to the Spectre authors. Close the opinionated-libraries loop. -->
+We've gone from a raw terminal and a double-buffered renderer, through composable widgets and an F#-flavoured API, to a full Elmish application loop, and finally to apps assembled from components that can be published and embedded like any other widget.
+
+This is where the two opinions meet: an opinionated wrapper underneath, and an opinionated architecture on top. There is one way to draw, one way to hold state, and one way to change it, and the decisions that are left are about your app.
+
+_Spectre.Tui_ is still young, so expect SpectreTuff to move along with it. Additionally, we plan to add more _opinionated features_, for example:
+
+- built-in styles, theming and other convenience features introduced in _SpectreCoff_
+- more pre-composed widgets that are useful for building UIs
+
+A big thank you to the Spectre maintainers for _Spectre.Console_ and _Spectre.Tui_, and to Sergey Tihon for organising the F# Advent Calendar once again. Happy holidays!
